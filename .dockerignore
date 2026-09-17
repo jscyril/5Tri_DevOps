@@ -1,0 +1,14 @@
+.git
+.gitignore
+.dockerignore
+Dockerfile
+
+mern-book-crud/frontend/node_modules
+mern-book-crud/backend/node_modules
+node_modules
+mern-book-crud/backend/.env
+mern-book-crud/frontend/.env
+
+mern-book-crud/frontend/dist
+mern-book-crud/frontend/build
+*.log
