@@ -1,0 +1,30 @@
+pipeline {
+    agent any
+    environment {
+        IMAGE = 'lab07-app'
+        TAG   = "${env.BUILD_NUMBER}"
+    }
+    triggers { pollSCM('H/2 * * * *') }   // automated: rebuild on every new commit
+    stages {
+        stage('Build') {
+            steps { dir('lab07') { sh 'docker build -t $IMAGE:$TAG -t $IMAGE:latest .' } }
+        }
+        stage('Test') {
+            steps { sh 'docker run --rm $IMAGE:$TAG pytest -v' }
+        }
+        stage('Deploy') {
+            steps {
+                sh 'docker rm -f lab07-app || true'
+                sh 'docker run -d --name lab07-app -p 5050:5000 $IMAGE:$TAG'
+                sh '''
+                    sleep 3
+                    docker exec lab07-app python -c "import urllib.request as u; print(u.urlopen('http://localhost:5000').read().decode())"
+                '''
+            }
+        }
+    }
+    post {
+        success { echo "Deployed $IMAGE:$TAG at http://localhost:5050" }
+        failure { echo 'Pipeline failed' }
+    }
+}

@@ -1,0 +1,28 @@
+jenkins:
+  systemMessage: "Lab 07 - CI/CD pipeline with Jenkins"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: admin123
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: true
+jobs:
+  - script: |
+      pipelineJob('lab07-pipeline') {
+        description('Build -> Test -> Deploy for lab07 Flask app')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/jscyril/5Tri_DevOps.git') }
+                branch('*/lab07')
+              }
+            }
+            scriptPath('lab07/Jenkinsfile')
+          }
+        }
+      }
