@@ -1,0 +1,15 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: batch-job
+spec:
+  completions: 5        # must succeed 5 times in total
+  parallelism: 2        # run 2 pods at a time
+  backoffLimit: 3       # retry a failed pod up to 3 times
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: worker
+        image: busybox
+        command: ["sh", "-c", "echo Processing item on $(hostname); sleep 5"]
