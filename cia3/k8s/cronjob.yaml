@@ -1,0 +1,21 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: scheduled-task
+spec:
+  schedule: "*/1 * * * *"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+          - name: task
+            image: cia3-app:1.0
+            imagePullPolicy: IfNotPresent
+            command: ["python", "task.py"]
+            envFrom:
+            - configMapRef:
+                name: app-config

@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-app
+  labels:
+    app: web-app
+spec:
+  replicas: 2                 
+  selector:
+    matchLabels:
+      app: web-app            # Deployment manages pods with this label
+  template:
+    metadata:
+      labels:
+        app: web-app          # must match the selector above
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27     # <-- the provided image goes here
+        ports:
+        - containerPort: 80

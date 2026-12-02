@@ -1,0 +1,17 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: one-time-task
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: task
+        image: cia3-app:1.0
+        imagePullPolicy: IfNotPresent
+        command: ["python", "task.py"]
+        envFrom:
+        - configMapRef:
+            name: app-config
