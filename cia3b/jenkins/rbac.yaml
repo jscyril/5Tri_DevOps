@@ -1,0 +1,15 @@
+# Jenkins runs inside the cluster (namespace cicd). Its agent pods use the "jenkins" ServiceAccount,
+# which gets admin rights only inside the app namespace, so no kubeconfig file is needed.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jenkins-deployer
+  namespace: unit-converter
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: admin
+subjects:
+  - kind: ServiceAccount
+    name: jenkins
+    namespace: cicd

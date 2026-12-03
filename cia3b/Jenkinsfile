@@ -1,0 +1,87 @@
+// CD pipeline: deploys the image GitHub Actions pushed for this commit to the cluster with Helm.
+pipeline {
+  agent {
+    kubernetes {
+      defaultContainer 'k8s'
+      yaml '''
+        apiVersion: v1
+        kind: Pod
+        spec:
+          serviceAccountName: jenkins
+          containers:
+            - name: k8s
+              image: alpine/k8s:1.35.11
+              command: ["cat"]
+              tty: true
+      '''
+    }
+  }
+  triggers { pollSCM('H/2 * * * *') }
+  options { timeout(time: 20, unit: 'MINUTES'); disableConcurrentBuilds() }
+  environment {
+    IMAGE   = 'ghcr.io/jscyril/5tri_devops/unit-converter'
+    NS      = 'unit-converter'
+    RELEASE = 'unit-converter'
+    CHART   = 'cia3b/helm/unit-converter'
+  }
+  stages {
+    stage('Resolve version') {
+      steps {
+        script {
+          env.SHA = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+          def chartVersion = sh(script: "grep '^appVersion' ${CHART}/Chart.yaml | cut -d'\"' -f2", returnStdout: true).trim()
+          env.APP_VERSION = "${chartVersion}-${env.SHA.take(7)}"
+          currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.APP_VERSION}"
+        }
+        echo "Deploying ${IMAGE}:${SHA} as ${APP_VERSION}"
+      }
+    }
+    stage('Wait for CI image') {
+      steps {
+        // GitHub Actions may still be building when Jenkins sees the commit
+        sh '''
+          repo=${IMAGE#ghcr.io/}
+          for i in $(seq 60); do
+            token=$(curl -s "https://ghcr.io/token?scope=repository:$repo:pull" | jq -r .token)
+            code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" \
+              -H 'Accept: application/vnd.oci.image.index.v1+json' "https://ghcr.io/v2/$repo/manifests/$SHA")
+            [ "$code" = 200 ] && { echo "image $SHA is in GHCR"; exit 0; }
+            echo "attempt $i: image not pushed yet (HTTP $code), waiting..."; sleep 10
+          done
+          echo "image never appeared - did CI fail?"; exit 1
+        '''
+      }
+    }
+    stage('Deploy') {
+      steps {
+        script { env.DEPLOY_STARTED = 'true' }
+        sh '''
+          helm upgrade --install $RELEASE $CHART -n $NS --reset-values \
+            --set image.repository=$IMAGE --set image.tag=$SHA \
+            --set appVersion=$APP_VERSION --set monitoring.enabled=true \
+            --wait --timeout 5m
+          helm history $RELEASE -n $NS --max 5
+          kubectl get pods -n $NS -l app.kubernetes.io/name=unit-converter -o wide
+        '''
+      }
+    }
+    stage('Smoke test') {
+      steps {
+        sh '''
+          got=$(curl -sf http://$RELEASE.$NS.svc.cluster.local/healthz | jq -r .version)
+          echo "healthz reports version: $got"
+          [ "$got" = "$APP_VERSION" ]
+          curl -sf "http://$RELEASE.$NS.svc.cluster.local/api/convert?category=length&value=1&from=km&to=m" | jq .
+        '''
+      }
+    }
+  }
+  post {
+    failure {
+      script {
+        // only roll back if this build touched the release
+        if (env.DEPLOY_STARTED == 'true') { sh 'helm rollback $RELEASE -n $NS --wait' }
+      }
+    }
+  }
+}
