@@ -8,7 +8,7 @@ def client():
 @pytest.mark.parametrize("args,expected", [
     (("length", 1, "km", "m"), 1000),
     (("length", 12, "in", "ft"), 1),
-    (("length", 1, "yd", "ft"), 4),  # deliberately wrong
+    (("length", 1, "yd", "ft"), 3),
     (("weight", 1, "kg", "g"), 1000),
     (("temperature", 100, "c", "f"), 212),
     (("temperature", 0, "k", "c"), -273.15),

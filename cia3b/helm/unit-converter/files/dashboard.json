@@ -134,12 +134,13 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count by (version) (label_replace(kube_pod_container_info{namespace=\"unit-converter\",container=\"app\"}, \"version\", \"$1\", \"image\", \".*:(.*)\"))",
+          "expr": "count by (version) (label_replace(kube_pod_container_info{namespace=\"unit-converter\",container=\"app\"}, \"version\", \"$1\", \"image\", \".*:(.{7}).*\"))",
           "legendFormat": "{{version}}"
         }
       ],
       "options": {
         "textMode": "name",
+        "graphMode": "none",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
