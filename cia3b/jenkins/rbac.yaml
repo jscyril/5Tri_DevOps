@@ -13,3 +13,28 @@ subjects:
   - kind: ServiceAccount
     name: jenkins
     namespace: cicd
+---
+# the built-in "admin" role does not include the Prometheus Operator CRDs the chart creates
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: monitoring-objects
+  namespace: unit-converter
+rules:
+  - apiGroups: [monitoring.coreos.com]
+    resources: [servicemonitors, prometheusrules]
+    verbs: [get, list, watch, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jenkins-monitoring-objects
+  namespace: unit-converter
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: monitoring-objects
+subjects:
+  - kind: ServiceAccount
+    name: jenkins
+    namespace: cicd
