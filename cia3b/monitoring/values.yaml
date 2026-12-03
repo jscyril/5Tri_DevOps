@@ -1,0 +1,23 @@
+# kube-prometheus-stack overrides for CIA-3B
+prometheus:
+  prometheusSpec:
+    # pick up ServiceMonitors / PrometheusRules from every namespace, not only ones labelled release=<this release>
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    retention: 2d
+
+grafana:
+  adminPassword: cia3b-admin   # local lab only
+  grafana.ini:
+    auth.anonymous:            # read-only access without login, for the demo screenshots
+      enabled: true
+      org_role: Viewer
+  sidecar:
+    dashboards:
+      searchNamespace: ALL     # load dashboards shipped by the app's Helm chart
+
+# minikube does not expose these control-plane endpoints; scraping them only produces false "down" alerts
+kubeControllerManager: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeEtcd: {enabled: false}
+kubeProxy: {enabled: false}

@@ -1,0 +1,31 @@
+# demo traffic generator: hits the app through its Service so load spreads over all pods
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen
+  namespace: unit-converter
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: loadgen}
+  template:
+    metadata:
+      labels: {app: loadgen}
+    spec:
+      containers:
+        - name: curl
+          image: curlimages/curl
+          command: ["sh", "-c"]
+          args:
+            - |
+              U=http://unit-converter
+              while true; do
+                curl -s -o /dev/null "$U/api/convert?category=length&value=$RANDOM&from=km&to=mi"
+                curl -s -o /dev/null "$U/api/convert?category=weight&value=$RANDOM&from=kg&to=lb"
+                curl -s -o /dev/null "$U/api/convert?category=temperature&value=37&from=c&to=f"
+                curl -s -o /dev/null "$U/api/convert?category=volume&value=2&from=l&to=cup"
+                curl -s -o /dev/null "$U/api/convert?category=length&value=oops&from=m&to=km"
+                curl -s -o /dev/null "$U/"
+                curl -s -o /dev/null "$U/api/units"
+                sleep 0.5
+              done
