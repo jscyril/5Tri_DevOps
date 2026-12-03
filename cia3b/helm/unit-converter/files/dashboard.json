@@ -135,7 +135,9 @@
             "uid": "prometheus"
           },
           "expr": "count by (version) (label_replace(kube_pod_container_info{namespace=\"unit-converter\",container=\"app\"}, \"version\", \"$1\", \"image\", \".*:(.{7}).*\"))",
-          "legendFormat": "{{version}}"
+          "legendFormat": "{{version}}",
+          "instant": true,
+          "range": false
         }
       ],
       "options": {
