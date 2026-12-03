@@ -28,7 +28,9 @@ pipeline {
     stage('Resolve version') {
       steps {
         script {
-          env.SHA = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+          // GIT_COMMIT comes from the SCM checkout; running git here fails ("dubious ownership")
+          // because this container is root while the jnlp agent checked out the workspace as uid 1000
+          env.SHA = env.GIT_COMMIT
           def chartVersion = sh(script: "grep '^appVersion' ${CHART}/Chart.yaml | cut -d'\"' -f2", returnStdout: true).trim()
           env.APP_VERSION = "${chartVersion}-${env.SHA.take(7)}"
           currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.APP_VERSION}"
