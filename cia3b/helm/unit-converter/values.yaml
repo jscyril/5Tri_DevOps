@@ -5,7 +5,7 @@ image:
   tag: latest            # CI/CD overrides this with the commit SHA
   pullPolicy: IfNotPresent
 
-appVersion: "1.0.0"      # shown by /healthz and the UI
+appVersion: "1.1.0"      # shown by /healthz and the UI
 
 service:
   port: 80
